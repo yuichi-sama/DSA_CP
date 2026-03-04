@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Stock Market Order Book Matching Engine</title>
+    <meta name="description" content="Real-time stock market order book matching engine with AVL, Skip List, Treap, and Pairing Heap data structures.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Holographic Grid Background -->
+    <div class="holo-grid"></div>
+    <div class="scan-line"></div>
+
+    <!-- ═══════════════ HEADER ═══════════════ -->
+    <header id="header">
+        <div class="header-left">
+            <div class="status-indicator" id="statusIndicator">
+                <span class="status-dot"></span>
+                <span class="status-text">SYSTEM ACTIVE</span>
+            </div>
+        </div>
+        <div class="header-center">
+            <h1 class="title">
+                <span class="title-icon">◆</span>
+                ADVANCED STOCK MARKET ORDER BOOK
+                <span class="title-sub">MATCHING ENGINE</span>
+            </h1>
+        </div>
+        <div class="header-right">
+            <div class="clock" id="clock">--:--:--</div>
+            <div class="date" id="date">--- --, ----</div>
+        </div>
+    </header>
+
+    <!-- ═══════════════ NAV TABS ═══════════════ -->
+    <nav class="tab-bar">
+        <button class="tab active" data-tab="trading" id="tabTrading">
+            <span class="tab-icon">📊</span> Trading Floor
+        </button>
+        <button class="tab" data-tab="benchmark" id="tabBenchmark">
+            <span class="tab-icon">⚡</span> Benchmark Dashboard
+        </button>
+        <button class="tab" data-tab="persistent" id="tabPersistent">
+            <span class="tab-icon">🕐</span> Version History
+        </button>
+    </nav>
+
+    <!-- ═══════════════ TRADING FLOOR ═══════════════ -->
+    <main class="dashboard" id="viewTrading">
+        <div class="dashboard-grid">
+
+            <!-- ── LEFT: ORDER ENTRY ── -->
+            <section class="panel order-entry" id="orderEntry">
+                <div class="panel-header">
+                    <span class="panel-icon">⬆</span>
+                    ORDER ENTRY
+                </div>
+                <div class="panel-body">
+                    <!-- Symbol -->
+                    <div class="form-group">
+                        <label>SYMBOL</label>
+                        <input type="text" id="inputSymbol" value="AAPL" class="input-field" maxlength="6">
+                    </div>
+
+                    <!-- Type Toggle -->
+                    <div class="form-group">
+                        <label>TYPE</label>
+                        <div class="type-toggle" id="typeToggle">
+                            <button class="toggle-btn active buy" id="btnBuy" data-type="BUY">BUY</button>
+                            <button class="toggle-btn sell" id="btnSell" data-type="SELL">SELL</button>
+                        </div>
+                    </div>
+
+                    <!-- Price -->
+                    <div class="form-group">
+                        <label>PRICE</label>
+                        <div class="input-wrapper">
+                            <span class="input-prefix">$</span>
+                            <input type="number" id="inputPrice" value="150.00" step="0.01" min="0.01" class="input-field has-prefix">
+                        </div>
+                    </div>
+
+                    <!-- Quantity -->
+                    <div class="form-group">
+                        <label>QUANTITY</label>
+                        <input type="number" id="inputQty" value="100" min="1" class="input-field">
+                    </div>
+
+                    <!-- Submit -->
+                    <button class="btn-submit" id="btnSubmit">
+                        <span class="btn-glow"></span>
+                        SUBMIT ORDER
+                    </button>
+
+                    <div class="divider"></div>
+
+                    <!-- Cancel -->
+                    <div class="form-group">
+                        <label>CANCEL ORDER</label>
+                        <div class="cancel-row">
+                            <input type="number" id="inputCancelId" placeholder="Order ID" class="input-field" min="1">
+                            <button class="btn-cancel" id="btnCancel">✕</button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="quick-stats">
+                        <div class="qs-item">
+                            <span class="qs-label">Active Orders</span>
+                            <span class="qs-value" id="statActiveOrders">0</span>
+                        </div>
+                        <div class="qs-item">
+                            <span class="qs-label">Total Trades</span>
+                            <span class="qs-value" id="statTotalTrades">0</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── CENTER: ORDER BOOK ── -->
+            <section class="panel order-book" id="orderBook">
+                <div class="panel-header">
+                    <span class="panel-icon">📖</span>
+                    LIVE ORDER BOOK
+                    <span class="book-symbol" id="bookSymbol">AAPL</span>
+                </div>
+                <div class="panel-body book-container">
+                    <!-- BID SIDE -->
+                    <div class="book-side bid-side">
+                        <div class="book-side-header bid-header">
+                            <span>BIDS (BUY)</span>
+                        </div>
+                        <div class="book-columns">
+                            <span>ORDERS</span>
+                            <span>QTY</span>
+                            <span class="col-price">PRICE</span>
+                        </div>
+                        <div class="book-rows" id="bidRows">
+                            <div class="empty-book">No bids</div>
+                        </div>
+                    </div>
+
+                    <!-- Spread Indicator -->
+                    <div class="spread-bar">
+                        <div class="spread-label">SPREAD</div>
+                        <div class="spread-value" id="spreadValue">--</div>
+                    </div>
+
+                    <!-- ASK SIDE -->
+                    <div class="book-side ask-side">
+                        <div class="book-side-header ask-header">
+                            <span>ASKS (SELL)</span>
+                        </div>
+                        <div class="book-columns">
+                            <span class="col-price">PRICE</span>
+                            <span>QTY</span>
+                            <span>ORDERS</span>
+                        </div>
+                        <div class="book-rows" id="askRows">
+                            <div class="empty-book">No asks</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ── RIGHT: ANALYTICS ── -->
+            <section class="panel analytics" id="analytics">
+                <div class="panel-header">
+                    <span class="panel-icon">📈</span>
+                    ANALYTICS
+                </div>
+                <div class="panel-body">
+                    <!-- Key Metrics -->
+                    <div class="metric-grid">
+                        <div class="metric bid-metric">
+                            <span class="metric-label">BEST BID</span>
+                            <span class="metric-value" id="metricBestBid">--</span>
+                        </div>
+                        <div class="metric ask-metric">
+                            <span class="metric-label">BEST ASK</span>
+                            <span class="metric-value" id="metricBestAsk">--</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">SPREAD</span>
+                            <span class="metric-value" id="metricSpread">--</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">VWAP</span>
+                            <span class="metric-value" id="metricVWAP">--</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">TOTAL VOLUME</span>
+                            <span class="metric-value" id="metricVolume">0</span>
+                        </div>
+                        <div class="metric">
+                            <span class="metric-label">TRADE COUNT</span>
+                            <span class="metric-value" id="metricTradeCount">0</span>
+                        </div>
+                    </div>
+
+                    <!-- Mini Chart -->
+                    <div class="chart-section">
+                        <div class="chart-label">PRICE HISTORY</div>
+                        <canvas id="priceChart" width="320" height="120"></canvas>
+                    </div>
+
+                    <!-- Volume Chart -->
+                    <div class="chart-section">
+                        <div class="chart-label">VOLUME DISTRIBUTION</div>
+                        <canvas id="volumeChart" width="320" height="100"></canvas>
+                    </div>
+
+                    <!-- Order Flow -->
+                    <div class="flow-section">
+                        <div class="chart-label">ORDER FLOW IMBALANCE</div>
+                        <div class="flow-bar-container">
+                            <div class="flow-bar-bg">
+                                <div class="flow-bar-fill" id="flowBar" style="width:50%"></div>
+                            </div>
+                            <div class="flow-labels">
+                                <span class="flow-buy">BUY</span>
+                                <span class="flow-value" id="flowValue">0.00</span>
+                                <span class="flow-sell">SELL</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Range Volume Query -->
+                    <div class="range-query">
+                        <div class="chart-label">RANGE VOLUME QUERY</div>
+                        <div class="range-inputs">
+                            <input type="number" id="rangeLo" placeholder="Low" class="input-sm">
+                            <span class="range-arrow">→</span>
+                            <input type="number" id="rangeHi" placeholder="High" class="input-sm">
+                            <button class="btn-sm" id="btnRange">GO</button>
+                        </div>
+                        <div class="range-result" id="rangeResult">--</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ── BOTTOM: TRADE FEED ── -->
+        <section class="panel trade-feed" id="tradeFeed">
+            <div class="panel-header">
+                <span class="panel-icon">⚡</span>
+                LIVE TRADE FEED
+                <span class="feed-count" id="feedCount">0 trades</span>
+            </div>
+            <div class="panel-body">
+                <div class="feed-columns">
+                    <span>TIME</span>
+                    <span>TRADE ID</span>
+                    <span>BUYER</span>
+                    <span>SELLER</span>
+                    <span>SYMBOL</span>
+                    <span>PRICE</span>
+                    <span>QTY</span>
+                    <span>SIDE</span>
+                </div>
+                <div class="feed-rows" id="feedRows">
+                    <div class="empty-feed">Waiting for trades...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══════════════ BENCHMARK VIEW ═══════════════ -->
+    <main class="dashboard hidden" id="viewBenchmark">
+        <section class="panel benchmark-panel">
+            <div class="panel-header">
+                <span class="panel-icon">⚡</span>
+                PERFORMANCE BENCHMARK — DATA STRUCTURE COMPARISON
+            </div>
+            <div class="panel-body benchmark-body">
+                <!-- Controls -->
+                <div class="bench-controls">
+                    <div class="bench-input-group">
+                        <label>Operations</label>
+                        <input type="number" id="benchOps" value="50000" class="input-field" min="1000" step="1000">
+                    </div>
+                    <button class="btn-submit bench-run" id="btnBenchmark">
+                        <span class="btn-glow"></span>
+                        RUN BENCHMARK
+                    </button>
+                    <div class="bench-status" id="benchStatus">Ready</div>
+                </div>
+
+                <!-- Results Grid -->
+                <div class="bench-grid">
+                    <!-- Latency Chart -->
+                    <div class="bench-card">
+                        <div class="bench-card-title">LATENCY (ms)</div>
+                        <canvas id="chartLatency" width="500" height="280"></canvas>
+                    </div>
+                    <!-- Throughput Chart -->
+                    <div class="bench-card">
+                        <div class="bench-card-title">THROUGHPUT (ops/sec)</div>
+                        <canvas id="chartThroughput" width="500" height="280"></canvas>
+                    </div>
+                </div>
+
+                <!-- Comparison Table -->
+                <div class="bench-table-wrap">
+                    <table class="bench-table" id="benchTable">
+                        <thead>
+                            <tr>
+                                <th>STRUCTURE</th>
+                                <th>INSERT (ms)</th>
+                                <th>SEARCH (ms)</th>
+                                <th>DELETE (ms)</th>
+                                <th>TOTAL (ms)</th>
+                                <th>OPS/SEC</th>
+                            </tr>
+                        </thead>
+                        <tbody id="benchTableBody">
+                            <tr><td colspan="6" class="empty-bench">Run benchmark to see results</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Heap Comparison -->
+                <div class="bench-grid" style="margin-top:20px">
+                    <div class="bench-card">
+                        <div class="bench-card-title">HEAP COMPARISON — PUSH/POP</div>
+                        <canvas id="chartHeap" width="500" height="220"></canvas>
+                    </div>
+                    <div class="bench-card">
+                        <div class="bench-card-title">MEMORY PROFILE</div>
+                        <canvas id="chartMemory" width="500" height="220"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══════════════ PERSISTENT VIEW ═══════════════ -->
+    <main class="dashboard hidden" id="viewPersistent">
+        <section class="panel persistent-panel">
+            <div class="panel-header">
+                <span class="panel-icon">🕐</span>
+                PERSISTENT ORDER BOOK — VERSION HISTORY
+            </div>
+            <div class="panel-body persist-body">
+                <div class="persist-controls">
+                    <button class="btn-submit" id="btnPersistDemo">
+                        <span class="btn-glow"></span>
+                        RUN DEMO
+                    </button>
+                    <div class="persist-version-select">
+                        <label>VERSION</label>
+                        <input type="range" id="versionSlider" min="0" max="0" value="0" class="version-slider">
+                        <span class="version-num" id="versionNum">v0</span>
+                    </div>
+                    <button class="btn-cancel-lg" id="btnRollback">ROLLBACK</button>
+                </div>
+
+                <div class="persist-grid">
+                    <div class="persist-card">
+                        <div class="bench-card-title">VERSION TIMELINE</div>
+                        <div class="timeline" id="timeline">
+                            <div class="timeline-empty">Run demo to see versions</div>
+                        </div>
+                    </div>
+                    <div class="persist-card">
+                        <div class="bench-card-title">SNAPSHOT — VERSION <span id="snapVersion">0</span></div>
+                        <div class="snapshot-table" id="snapshotTable">
+                            <div class="empty-bench">No data</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ═══════════════ NOTIFICATION TOAST ═══════════════ -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="engine.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
